@@ -1099,6 +1099,14 @@ def test_resume_output_only_needs_no_api_key(tmp_path, monkeypatch, capsys):
 def test_output_only_skips_the_batch_check_and_the_price_gate(tmp_path, monkeypatch, capsys):
     from pipeline import cli
     cfg_path, cfg, nid = _nb_with_stored_merge(tmp_path, monkeypatch)
+    # The third resume below runs fetch and transcribe on the notebook's pending sources; with the real
+    # code that looked up www.youtube.com (yt-dlp metadata, captions, whisper download) and each failure
+    # was only logged per source. Offline stand-ins: the sources fail the same way, with the same exit.
+    monkeypatch.setattr("pipeline.runner.build_transcribers", lambda cfg: [])
+
+    def _offline_metadata(db_path, source_id, log=print):
+        return "error"
+    monkeypatch.setattr("pipeline.runner.fetch_source_metadata", _offline_metadata)
     assert cli.main(["--config", cfg_path, "resume", "ai-research", "--stages", "output",
                      "--provider", "claude_cli", "--batch"]) == 0
     assert cli.main(["--config", cfg_path, "resume", "ai-research", "--stages", "output",

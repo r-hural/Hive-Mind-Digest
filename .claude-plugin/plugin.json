@@ -1,13 +1,13 @@
 {
   "name": "hmd",
   "displayName": "Hive Mind Digest",
-  "version": "0.1.1",
-  "description": "Multi-source research synthesis with verifiable claims: YouTube and other videos, web pages, PDFs and local files in, a Markdown report with transcript-verified quotes out. Public Preview.",
+  "version": "0.1.2",
+  "description": "YouTube, web and PDF summarizer with quotes copied from the source by code: many sources in, one Markdown report out, every point linked to the moment, passage or page that supports it.",
   "author": {
     "name": "r-hural"
   },
   "homepage": "https://github.com/r-hural/Hive-Mind-Digest",
   "repository": "https://github.com/r-hural/Hive-Mind-Digest",
   "license": "MIT",
-  "keywords": ["research", "youtube", "transcripts", "synthesis", "digest", "citations", "pdf", "web"]
+  "keywords": ["research", "youtube", "youtube-summarizer", "video-summarizer", "transcripts", "summarization", "synthesis", "citations", "pdf", "web", "literature-review"]
 }

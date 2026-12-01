@@ -8,8 +8,8 @@
     {
       "name": "hmd",
       "source": "./",
-      "version": "0.1.1",
-      "description": "Videos, web pages, PDFs and local files in, a Markdown report with transcript-verified quotes out."
+      "version": "0.1.2",
+      "description": "YouTube, web and PDF summarizer with quotes copied from the source by code: many sources in, one Markdown report out, every point linked to the moment, passage or page that supports it."
     }
   ]
 }

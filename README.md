@@ -1,25 +1,53 @@
-# Hive Mind Digest
+# Hive Mind Digest: summarize YouTube videos, web pages and PDFs into one cited report
 
-Multi-source research synthesis with verifiable claims. Give it a topic and a set of sources --
-YouTube and other videos, web articles, PDFs, local text, audio and video files; it transcribes or
-extracts them, extracts claims, merges what the sources say into one Markdown report, and links
-every point to the place that supports it: the moment in the video, the passage on the web page,
-the page of the PDF.
+Hive Mind Digest is an open-source CLI and Claude Code plugin that summarizes many YouTube
+videos, web pages and PDFs into one research synthesis report, with every point linked to the
+timestamp, passage or page that supports it. Give it a topic and a set of sources -- YouTube and
+other videos, web articles, PDFs, local text, audio and video files; it transcribes or extracts
+them, extracts claims, merges what the sources say into one Markdown report, and lists where the
+sources disagree. [Install it as a Claude Code plugin with two commands.](#as-a-claude-code-plugin)
 
-> **Public Preview 0.1.** Markdown output only. Expect rough edges; see
-> [Known limitations](#known-limitations).
+Sample reports to read before spending anything: [`examples/samples/`](examples/samples/). With
+the default models and `--batch`, a 42-video notebook (about 10 hours of video) cost $1.03; see
+[Cost and privacy](#cost-and-privacy).
 
-## What you get
+> **Public Preview 0.1.** Markdown reports, each with a self-contained HTML twin. Expect rough
+> edges; see [Known limitations](#known-limitations).
 
-- One report per notebook (a topic plus its sources): a TL;DR, themed sections and a source list.
-- Every point cites its sources and links to the supporting place: a timestamp
-  (`youtube.com/watch?v=...&t=...`) that plays the moment, a text fragment that highlights the
-  passage on a web page, or a PDF page (see [Inputs](#inputs)). Quotes are copied from the
-  transcript or document by code; a point whose quote cannot be found is dropped, never guessed.
-- A post-merge citation check: a point the check finds only partly supported is marked
-  "(partly supported)"; one it rejects is dropped.
-- Contradictions between sources are listed with both positions and their sources.
-- A per-run budget cap and a cost line for every run (`COST=`), with per-stage token usage.
+## Who it's for
+
+- **Summarize a YouTube playlist** when you learn a subject from many talks and tutorials: the
+  videos become one report you can check point by point, instead of a watch-later list. The
+  `productivity` sample is 42 videos, about 10 hours, in one report.
+- **Conference talks** for AI engineers and developers: what a set of talks said, where the
+  speakers disagree, and a source scorecard that says which talks are worth watching in full.
+- **Course and lecture playlists** for students: besides the merged summary, the `digest` report
+  gives a chapter per lecture with its summary and timestamped key claims.
+- **Literature synthesis** for researchers who mix papers, articles and talks: a point from a PDF
+  links to its page, a point from a web page to the quoted passage, and contradictions are listed
+  with both positions and their sources.
+- **Claude Code users and developers**: run it as a Claude Code plugin (`/hmd:run`) or call the
+  `hmd` CLI from scripts (documented exit codes, `REPORT=` and `COST=` lines). MIT license, your own
+  Anthropic API key or Claude subscription, no account, no telemetry.
+
+## How it works
+
+1. **List your sources.** One URL or local file path per line, kinds mixed, or a YouTube playlist
+   (first 200 videos).
+2. **Get the text.** YouTube transcripts come from the video's captions or subtitles, free; local
+   Whisper covers videos without captions and local audio and video files. Web pages give their
+   main text, PDFs the text layer of each page.
+3. **Extract claims and merge them.** Claims are extracted from each source and merged into
+   themed sections. Quotes are copied from the transcript or document by code; a point whose quote
+   cannot be found is dropped, never guessed. A citation check after the merge marks a point it
+   finds only partly supported and drops one it rejects.
+4. **Read and check.** A point's link plays the moment in a YouTube video, highlights the quoted
+   passage on a web page or opens the PDF page (see [Inputs](#inputs) for every kind). Each report
+   is Markdown with an HTML twin that opens offline in any browser.
+5. **Add sources later.** `hmd notebook add`, then `hmd resume`: only the new sources are
+   analyzed, and the diff report lists what is new, what is newly confirmed and what dropped out.
+
+## Sample reports
 
 See [`examples/samples/`](examples/samples/) for real reports in every format before spending
 anything:
@@ -33,6 +61,55 @@ anything:
   combines videos, web articles and a PDF (`#:~:text=` and `#page=` links).
 
 Each sample starts with a banner naming the models and the cost of the run that made it.
+
+## What it does
+
+- **YouTube video summarizer for many videos at once**: one report per notebook (a topic plus its
+  sources) with a TL;DR, themed sections and a source list.
+- **Not only YouTube**: Vimeo, TED, Loom and Dailymotion videos, any web page, PDFs and local
+  text, audio and video files, mixed in one notebook. It works as a PDF and web article summarizer
+  too.
+- **Cited points**: every point names its sources and links to the supporting place;
+  `--show-anchors` prints the verbatim quote under each point.
+- **Contradictions**: where sources disagree, both positions with their sources and upload dates.
+- **Source scorecard**: points, unique points, shared points and contradictions per source, and
+  which videos are worth watching in full.
+- **Coverage**: the points only one source makes, and thin sections.
+- **More formats at no LLM cost**: a digest with a chapter per source, a hybrid of summary and
+  chapters, an outline, and a quote bank with timestamped links.
+- **Diff report**: what changed since the previous report of the notebook, with `(new)` badges.
+- **Cost control**: `hmd dry-run` estimates a run before it bills; a per-run budget cap (default
+  $5) pauses a run that reaches it; every run ends with a `COST=` line and per-stage token usage.
+  `--batch` uses Anthropic's Message Batches at half the token price.
+- **Privacy**: secret-shaped strings are replaced with `[REDACTED]` before any text is cached or
+  sent to the model; transcripts and reports stay on your machine, and what leaves it is listed
+  per service in [Cost and privacy](#cost-and-privacy).
+
+## How it helps your research
+
+- **Check a point without rewatching**: the link opens the moment, passage or page the point came
+  from, and `--show-anchors` puts the quote right under it.
+- **See agreement and disagreement**: `(confirmed by N sources)` and `(disputed)` badges, and a
+  contradictions list instead of one averaged answer.
+- **Decide what to watch in full**: the scorecard shows which videos add points no other source
+  makes.
+- **Find the gaps**: the coverage section shows single-source points and thin sections.
+- **Keep a topic current**: add the newest videos to the notebook and read only the diff.
+- **Know the cost first**: estimate with `hmd dry-run`, cap it with the budget.
+
+## What it doesn't do
+
+- It does not find sources for you: you list the videos, pages and files.
+- There is no chat or question answering over the sources: the output is a report file.
+- No podcast or RSS feeds, and no scheduled runs.
+- No OCR: a scanned or password-protected PDF fails with a clear error. Pages behind a login, a
+  paywall or a cookie wall, and pages that need JavaScript, fail too.
+- Anthropic models only, through your API key or your Claude subscription; local Whisper is used
+  for transcription only.
+- Not every point is fully supported: 9-26% of points in the samples are marked
+  "(partly supported)".
+
+The full list is in [Known limitations](#known-limitations).
 
 ## Requirements
 

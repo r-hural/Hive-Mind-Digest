@@ -26,6 +26,59 @@ def _no_model_monitor_network(monkeypatch):
     monkeypatch.setattr("pipeline.models_monitor.list_account_models", _offline)
 
 
+_LOCAL_NAMES = {"", "localhost", "127.0.0.1", "::1", "0.0.0.0", "::"}
+
+
+def _is_local_host(host) -> bool:
+    if isinstance(host, bytes):
+        host = host.decode("ascii", "replace")
+    if host is None:
+        return True
+    host = str(host).strip().lower()
+    return host in _LOCAL_NAMES or host.startswith("127.")
+
+
+@pytest.fixture(autouse=True)
+def _no_network_guard(monkeypatch):
+    """No test may resolve a non-local name or connect to a non-loopback address. A violation is
+    refused at the call AND recorded, so a caller that catches the error still fails the test.
+    A test that truly needs the network must be marked `network` (deselected by default)."""
+    import socket
+    violations: list[str] = []
+    real_getaddrinfo = socket.getaddrinfo
+    real_connect = socket.socket.connect
+    real_connect_ex = socket.socket.connect_ex
+
+    def _block(what: str):
+        violations.append(what)
+        raise OSError(f"network blocked in tests: {what}")
+
+    def getaddrinfo(host, *args, **kwargs):
+        if not _is_local_host(host):
+            _block(f"getaddrinfo({host!r})")
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    def _check_addr(sock, address, what):
+        if sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) \
+                and not _is_local_host(address[0]):
+            _block(f"{what}({address[0]!r})")
+
+    def connect(self, address):
+        _check_addr(self, address, "connect")
+        return real_connect(self, address)
+
+    def connect_ex(self, address):
+        _check_addr(self, address, "connect_ex")
+        return real_connect_ex(self, address)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
+    yield
+    if violations:
+        pytest.fail("test made non-loopback network calls: " + ", ".join(violations), pytrace=False)
+
+
 @pytest.fixture(autouse=True)
 def _clear_llm_interrupt():
     """The interrupt flag (pipeline/llm/base.py) is process-wide; no test may leak it into the next."""

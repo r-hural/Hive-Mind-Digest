@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+README and listing update; no code changes.
+
+- The README now opens with who the tool is for, how it works, what it does and what it doesn't
+  do, with the sample reports and a measured cost on the first screen.
+- The preview banner names the HTML twin of every report instead of "Markdown output only".
+- New repository description and topics; the plugin's description and keywords match them.
+
 ## 0.1.1
 
 Security and install hardening.
